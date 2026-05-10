@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mother's Day Card</title>
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #ffd6e8, #fff1f7);
+      font-family: Georgia, serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px 12px;
+      box-sizing: border-box;
+    }
+
+    .scene {
+      text-align: center;
+      width: 100%;
+      max-width: 390px;
+    }
+
+    .envelope {
+      width: 220px;
+      height: 140px;
+      background: #ff6f91;
+      position: relative;
+      cursor: pointer;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      animation: pulse 1.5s infinite;
+      transition: transform 0.3s;
+      margin: auto;
+    }
+
+    .envelope:hover {
+      transform: scale(1.08);
+    }
+
+    .envelope::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-left: 110px solid transparent;
+      border-right: 110px solid transparent;
+      border-top: 80px solid #ff8fab;
+    }
+
+    .envelope::after {
+      content: "💌";
+      position: absolute;
+      font-size: 42px;
+      top: 48px;
+      left: 88px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px #ff6f91; }
+      50% { box-shadow: 0 0 45px #ff2f6d; }
+    }
+
+    .hint {
+      margin-top: 25px;
+      color: #8a2948;
+      font-size: 20px;
+    }
+
+    .card-area {
+      display: none;
+      animation: openCard 0.8s ease forwards;
+    }
+
+    .card {
+      background: #fffaf3;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      color: #5c2b2b;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    @keyframes openCard {
+      from {
+        transform: scale(0.2) rotate(-8deg);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+      }
+    }
+
+    h1 {
+      color: #d6336c;
+      text-align: center;
+      font-size: 28px;
+    }
+
+    .signature {
+      margin-top: 30px;
+      text-align: right;
+      font-size: 18px;
+    }
+
+    .game-box {
+      margin-top: 18px;
+      background: #fffaf3;
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    }
+
+    .game-title {
+      color: #8a2948;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 340px;
+      height: 210px;
+      background: #2b1230;
+      border-radius: 10px;
+      display: block;
+      margin: auto;
+      touch-action: none;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: #d6336c;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="scene">
+
+    <div id="envelope" class="envelope"></div>
+    <div id="hint" class="hint">Click the envelope</div>
+
+    <!-- HIDDEN UNTIL ENVELOPE IS CLICKED -->
+    <div id="cardArea" class="card-area">
+
+      <div class="card">
+        <h1>Happy Mother’s Day ❤️</h1>
+
+        <p>Happy Mother’s Day, Mom</p>
+
+        <p>
+          You’ve always been one of the strongest and most supportive people in my life,
+          and I’m really grateful for everything you do for me and for our family.
+          I know I don’t always say it enough, but your patience, love, and constant support
+          mean more to me than I can properly put into words.
+        </p>
+
+        <p>
+          I hope you know how appreciated you are, not just today, but every day.
+          I’m lucky to have you as my mom.
+        </p>
+
+        <div class="signature">
+          Love always,<br />
+          Jonathan
+        </div>
+      </div>
+
+      <div class="game-box">
+        <div class="game-title">Tiny Mother’s Day Pong 🌸</div>
+
+        <canvas id="game" width="340" height="210"></canvas>
+
+        <button id="startBtn">Tap to Start</button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const envelope = document.getElementById("envelope");
+    const hint = document.getElementById("hint");
+    const cardArea = document.getElementById("cardArea");
+
+    envelope.addEventListener("click", () => {
+      envelope.style.display = "none";
+      hint.style.display = "none";
+      cardArea.style.display = "block";
+    });
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+
+    let running = false;
+    let score = 0;
+
+    const paddle = {
+      x: 130,
+      y: 188,
+      w: 80,
+      h: 10
+    };
+
+    const ball = {
+      x: 170,
+      y: 100,
+      r: 7,
+      dx: 2.4,
+      dy: -2.4
+    };
+
+    function resetGame() {
+      score = 0;
+      paddle.x = 130;
+      ball.x = 170;
+      ball.y = 100;
+      ball.dx = 2.4;
+      ball.dy = -2.4;
+    }
+
+    function drawText(text, size, y) {
+      ctx.fillStyle = "#fff1f7";
+      ctx.font = `${size}px Georgia`;
+      ctx.textAlign = "center";
+      ctx.fillText(text, canvas.width / 2, y);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#2b1230";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#ffb3c6";
+      ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#fffaf3";
+      ctx.fill();
+
+      ctx.fillStyle = "#fff1f7";
+      ctx.font = "16px Georgia";
+      ctx.textAlign = "left";
+      ctx.fillText("Score: " + score, 12, 24);
+
+      if (!running) {
+        drawText("Tap Start", 22, 95);
+        drawText("Drag the paddle", 15, 120);
+      }
+    }
+
+    function update() {
+      if (!running) return;
+
+      ball.x += ball.dx;
+      ball.y += ball.dy;
+
+      if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) {
+        ball.dx *= -1;
+      }
+
+      if (ball.y - ball.r < 0) {
+        ball.dy *= -1;
+      }
+
+      const hitPaddle =
+        ball.y + ball.r >= paddle.y &&
+        ball.x >= paddle.x &&
+        ball.x <= paddle.x + paddle.w;
+
+      if (hitPaddle) {
+        ball.dy *= -1;
+        ball.y = paddle.y - ball.r;
+        score++;
+
+        if (score % 5 === 0) {
+          ball.dx *= 1.08;
+          ball.dy *= 1.08;
+        }
+      }
+
+      if (ball.y > canvas.height) {
+        running = false;
+        startBtn.textContent = "Play Again";
+      }
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function movePaddle(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const x = (clientX - rect.left) * scaleX;
+
+      paddle.x = x - paddle.w / 2;
+
+      if (paddle.x < 0) paddle.x = 0;
+
+      if (paddle.x + paddle.w > canvas.width) {
+        paddle.x = canvas.width - paddle.w;
+      }
+    }
+
+    canvas.addEventListener("mousemove", (e) => {
+      movePaddle(e.clientX);
+    });
+
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      movePaddle(e.touches[0].clientX);
+    });
+
+    startBtn.addEventListener("click", () => {
+      resetGame();
+      running = true;
+      startBtn.textContent = "Playing...";
+    });
+
+    draw();
+    gameLoop();
+  </script>
+</body>
